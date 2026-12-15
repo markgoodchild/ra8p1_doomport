@@ -1,9 +1,31 @@
-# Doom for the EK-RA8P1
+# Doom on the Renesas RA8P1 (EK-RA8P1): Doom port for an Arm Cortex-M85 microcontroller
 
-A port of Doom (shareware episode, `doom1.wad`) to the Renesas EK-RA8P1
-(R7KA8P1KF, Cortex-M85 @ 1 GHz), built on FSP 6.5 + FreeRTOS with the Arm
-LLVM toolchain (ATfE 22.1). The engine is [doomgeneric](https://github.com/ozkl/doomgeneric)
-(GPL-2.0, derived from Chocolate Doom); everything board-specific is in `src/port`.
+[![Doom running on the Renesas EK-RA8P1 with a 7 inch LCD and a PS5 DualSense controller](docs/ra8p1_doom_demo.gif)](https://github.com/markgoodchild/ra8p1_doomport/releases/download/v1.0/ra8p1_doom_demo.mp4)
+
+*Doom on the EK-RA8P1 with the 7" parallel display and a DualSense controller. Click for the full video with sound.*
+
+**Doom running on a Renesas RA8P1 microcontroller.** This is a port of id Software's Doom
+to the **Renesas EK-RA8P1 evaluation kit** (R7KA8P1KF MCU, **Arm Cortex-M85 at 1 GHz**). It
+outputs to a 7" 1024x600 LCD, takes input from a **PS5 DualSense or PS4 DualShock 4
+controller over USB**, and plays sound effects through **USB headphones**. It runs bare-metal
+on the MCU (no Linux, no external application processor), using **Renesas FSP 6.5 + FreeRTOS**,
+and is built with the Arm LLVM toolchain (ATfE 22.1).
+
+The engine is [doomgeneric](https://github.com/ozkl/doomgeneric) (GPL-2.0, derived from
+Chocolate Doom). Everything board-specific is in `src/port`. It plays the shareware
+episode (`doom1.wad`) and also runs the full `doom.wad` and `doom2.wad`.
+
+**Highlights**
+- Doom on a Renesas RA MCU, running at a steady ~56 fps (the panel refresh rate)
+- GLCDC hardware palette (CLUT8), with double buffering in SDRAM synced to vsync
+- USB Host HID driver for the Sony DualSense / DualShock 4 (analog sticks, light bar)
+- USB Host Audio class streaming (isochronous, 48 kHz stereo) to USB-C or USB-dongle headphones
+- WAD stored in octal SPI (OSPI) flash, game runs from SDRAM
+- A worked example of GLCDC, OSPI_B, SDRAM, USB Host HID, and USB Host Audio on the RA8P1
+
+*Keywords: Doom port, Doom on microcontroller, Doom on MCU, Renesas RA8, RA8P1, EK-RA8P1,
+R7KA8P1, Cortex-M85, Arm Helium, FSP, FreeRTOS, doomgeneric, Chocolate Doom, embedded Doom,
+DualSense USB host, USB audio class host, GLCDC, OSPI, LLVM embedded toolchain.*
 
 | Item       | Implementation |
 |------------|----------------|
@@ -25,7 +47,9 @@ LLVM toolchain (ATfE 22.1). The engine is [doomgeneric](https://github.com/ozkl/
    or `scripts\flash_wad.bat [path\to\iwad]`. This takes about a minute. To use a
    different IWAD (`doom.wad`, `doom2.wad`, up to 16 MB), pass its path; the game type
    is detected from the WAD's contents.
-3. **Build and run:** build as described below, then download and run with the
+3. **Build and run:** to skip building, download `ra8p1_doom.hex` from the
+   [latest release](https://github.com/markgoodchild/ra8p1_doomport/releases/latest) and program
+   it with J-Link or Renesas Flash Programmer. Otherwise build as described below, then download and run with the
    "Renesas GDB Debugging" configuration. A normal download only rewrites the
    internal MRAM, not the WAD.
 
@@ -87,6 +111,33 @@ Known limitations:
   FreeRTOS (wrapped at run time), and the descriptor helpers only read the low byte of
   `wTotalLength` (descriptors are parsed locally instead).
 - **Save games and settings live in RAM** and are lost on reset or power off.
+
+## FAQ
+
+**Can Doom run on a Renesas RA microcontroller?**
+Yes. This project runs Doom on the Renesas RA8P1 (Arm Cortex-M85, 1 GHz) on the EK-RA8P1
+evaluation kit, at about 56 fps on a 7" 1024x600 display.
+
+**Which hardware do I need?**
+An EK-RA8P1 kit, the 7" parallel RGB display (RTKLCDPAR1S00001BE), a PS5 DualSense or PS4
+DualShock 4 controller with a USB cable, and optionally digital USB headphones (USB-C or a USB
+audio dongle).
+
+**Does it use Linux or an RTOS?**
+It doesn't use Linux. It runs on FreeRTOS with the Renesas Flexible Software Package (FSP 6.5)
+drivers, directly on the MCU.
+
+**Which Doom versions are supported?**
+The shareware `doom1.wad` is included. The registered `doom.wad` and `doom2.wad` (up to 16 MB)
+also work once they're flashed to OSPI.
+
+**Can I use a PS5 / PS4 controller with a Renesas RA MCU?**
+Yes. `src/port/usb_gamepad.c` uses the FSP USB Host HID class to parse DualSense and
+DualShock 4 reports and set the light bar, so it's also usable as a standalone example.
+
+**How do I stream audio to USB headphones from a Renesas RA MCU?**
+See `src/port/usb_audio.c`. It uses the FSP USB Host Audio class (`r_usb_haud`) with
+isochronous streaming, and includes workarounds for two FSP 6.5 HAUD issues.
 
 ---
 
